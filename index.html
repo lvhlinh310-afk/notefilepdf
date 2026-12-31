@@ -54,6 +54,7 @@
   --radius-lg: 14px;
   --topbar-h: 54px;
   --ribbon-h: 44px;
+  --tabbar-h: 0px;
   --sidebar-w: 278px;
 }
 
@@ -609,11 +610,155 @@ html, body {
 }
 
 /* =========================================================
+   Multi-PDF Tab Bar (Chrome / Adobe Acrobat Style)
+   ========================================================= */
+body.has-tabs {
+  --tabbar-h: 36px;
+}
+.pdf-tabs-bar {
+  height: 36px;
+  background: var(--bg-app);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-end;
+  padding: 4px 10px 0;
+  gap: 4px;
+  z-index: 28;
+  user-select: none;
+}
+.pdf-tabs-scroll {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  max-width: calc(100% - 38px);
+}
+.pdf-tabs-scroll::-webkit-scrollbar { display: none; }
+
+.pdf-tab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 31px;
+  min-width: 120px;
+  max-width: 230px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  border: 1px solid transparent;
+  border-bottom: none;
+  transition: background 0.12s ease, color 0.12s ease;
+  flex-shrink: 0;
+}
+.pdf-tab-item::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: 7px;
+  bottom: 7px;
+  width: 1px;
+  background: var(--border);
+}
+.pdf-tab-item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.pdf-tab-item.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  border-color: var(--border);
+  margin-bottom: -1px;
+  height: 32px;
+  z-index: 2;
+}
+.pdf-tab-item.active::after,
+.pdf-tab-item:hover::after {
+  opacity: 0;
+}
+
+.pdf-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: #dc2626;
+  border-radius: 3px;
+  padding: 2px 3.5px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.pdf-tab-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pdf-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex-shrink: 0;
+}
+.pdf-tab-close {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.pdf-tab-close:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.pdf-tab-add-btn {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 2px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.pdf-tab-add-btn svg { width: 16px; height: 16px; }
+.pdf-tab-add-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* =========================================================
    Main Workspace
    ========================================================= */
 .workspace {
   display: flex;
-  height: calc(100vh - var(--topbar-h) - var(--ribbon-h));
+  height: calc(100vh - var(--topbar-h) - var(--ribbon-h) - var(--tabbar-h));
   position: relative;
 }
 
@@ -886,7 +1031,16 @@ html, body {
 .feature-item strong { display: block; font-size: 13px; margin-bottom: 2px; }
 .feature-item span { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
 
-/* PDF Pages Stack */
+/* PDF Pages Stack & Multi-Tab Host */
+.pages-host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.thumbnails-host {
+  width: 100%;
+}
 .pages-container {
   display: flex;
   flex-direction: column;
@@ -2379,7 +2533,7 @@ kbd {
 </head>
 <body>
   <!-- Hidden File Inputs -->
-  <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" hidden />
+  <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" multiple hidden />
   <input type="file" id="imageFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
   <input type="file" id="projectFileInput" accept="application/json,.json" hidden />
 
@@ -2717,6 +2871,14 @@ kbd {
     </div>
   </div>
 
+  <!-- Multi-PDF Tab Bar (Chrome / Adobe Acrobat style) -->
+  <nav id="pdfTabsBar" class="pdf-tabs-bar hidden" aria-label="Các file PDF đang mở">
+    <div id="pdfTabsScroll" class="pdf-tabs-scroll"></div>
+    <button id="addTabBtn" class="pdf-tab-add-btn" title="Mở thêm file PDF ở tab mới (có thể chọn nhiều file cùng lúc)">
+      <i data-lucide="plus"></i>
+    </button>
+  </nav>
+
   <!-- Main Workspace -->
   <main class="workspace">
     <!-- Left Sidebar -->
@@ -2757,10 +2919,10 @@ kbd {
           </div>
         </div>
 
-        <!-- Thumbnails Panel -->
+        <!-- Thumbnails Panel (Per-tab preserved hosts for 0ms tab switching!) -->
         <div id="tab-thumbnails" class="tab-panel">
-          <div id="thumbnailsList" class="thumbnails-list">
-            <div class="empty-hint">Chưa có trang nào</div>
+          <div id="thumbnailsHost" class="thumbnails-host">
+            <div id="thumbnailsEmptyHint" class="empty-hint">Chưa có trang nào</div>
           </div>
         </div>
 
@@ -2856,8 +3018,8 @@ kbd {
         </div>
       </div>
 
-      <!-- PDF Pages Stack -->
-      <div id="pagesContainer" class="pages-container hidden"></div>
+      <!-- Multi-Tab PDF Pages Host (each open tab keeps its painted DOM & canvases for <2ms switching!) -->
+      <div id="pagesHost" class="pages-host hidden"></div>
     </section>
   </main>
 
@@ -3246,6 +3408,28 @@ kbd {
   const NOTEBOOKS_KEY = 'notepdf_notebooks_v1';
   const FILES_META_KEY = 'notepdf_files_meta_v1';
   const FOLDERS_KEY = 'notepdf_folders_v1';
+  const OPEN_TABS_KEY = 'notepdf_open_tabs_v1';
+
+  function loadOpenTabsMeta() {
+    try {
+      const raw = localStorage.getItem(OPEN_TABS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(t => t && t.fingerprint) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveOpenTabsMeta(tabsList) {
+    try {
+      const slim = (tabsList || []).map(t => ({
+        fingerprint: t.fingerprint,
+        fileName: t.fileName || 'document.pdf',
+      }));
+      localStorage.setItem(OPEN_TABS_KEY, JSON.stringify(slim));
+    } catch (_) {}
+  }
 
   function loadFolders() {
     try {
@@ -3656,6 +3840,8 @@ kbd {
     saveNotebooks,
     loadFolders,
     saveFolders,
+    loadOpenTabsMeta,
+    saveOpenTabsMeta,
     saveDocumentState,
     loadDocumentState,
     listSavedDocuments,
@@ -3681,23 +3867,36 @@ kbd {
   }
 
   const activeRenderTasks = new Map();
-  const pageTextCache = new Map();
-  const renderedZoomMap = new Map();   // pageNum -> zoom level currently drawn on canvas
-  const renderedLru = [];              // LRU order of pages with allocated Hi-DPI canvases
-  const MAX_CACHED_CANVASES = 14;      // Keeps GPU RAM light even on 300+ page scanned PDFs
+  const MAX_CACHED_CANVASES = 14;      // Per-tab GPU RAM cap so 4-5 open tabs stay lightweight
   let pageObserver = null;
   let thumbObserver = null;
-  let pageWrapperList = [];            // O(1) indexed access to .pdf-page-wrapper elements
+
+  function createTabRenderCache() {
+    return {
+      pageTextCache: new Map(),
+      pageWordBoxesCache: new Map(),
+      nativeSearchBoxesCache: new Map(),
+      renderedZoomMap: new Map(),
+      renderedLru: [],
+      pageWrapperList: [],
+    };
+  }
+
+  let curCache = createTabRenderCache();
+
+  // Dynamic getters pointing directly to the active tab's preserved cache (0ms tab switch!)
+  const getPageTextCache = () => curCache.pageTextCache;
+  const getPageWordBoxesCache = () => curCache.pageWordBoxesCache;
+  const getNativeSearchBoxesCache = () => curCache.nativeSearchBoxesCache;
+  const getRenderedZoomMap = () => curCache.renderedZoomMap;
+  const getRenderedLru = () => curCache.renderedLru;
+  const getPageWrapperList = () => curCache.pageWrapperList;
 
   async function loadPdfFromBytes(uint8Bytes, fileName = 'document.pdf') {
     // Avoid extra 50MB+ memory copy when uint8Bytes is already a Uint8Array
     state.originalPdfBytes = uint8Bytes instanceof Uint8Array ? uint8Bytes : new Uint8Array(uint8Bytes);
     state.fileName = fileName;
-    pageTextCache.clear();
-    pageWordBoxesCache.clear();
-    nativeSearchBoxesCache.clear();
-    renderedZoomMap.clear();
-    renderedLru.length = 0;
+    curCache = createTabRenderCache();
 
     // Cancel any previous in-flight renders
     for (const task of activeRenderTasks.values()) {
@@ -3738,7 +3937,7 @@ kbd {
 
   function buildPageContainers(pagesContainer) {
     pagesContainer.innerHTML = '';
-    pageWrapperList = [];
+    curCache.pageWrapperList = [];
     const zoom = state.zoom;
     const frag = document.createDocumentFragment();
 
@@ -3770,7 +3969,7 @@ kbd {
 
       wrapper.append(tag, canvas, searchLayer, vectorLayer, annLayer);
       frag.appendChild(wrapper);
-      pageWrapperList.push(wrapper);
+      curCache.pageWrapperList.push(wrapper);
     }
 
     // Single DOM append = 1 reflow instead of 280 reflows!
@@ -3778,18 +3977,21 @@ kbd {
   }
 
   function markCanvasUsed(pageNum) {
-    const idx = renderedLru.indexOf(pageNum);
-    if (idx >= 0) renderedLru.splice(idx, 1);
-    renderedLru.push(pageNum);
+    const lru = getRenderedLru();
+    const zMap = getRenderedZoomMap();
+    const wrappers = getPageWrapperList();
+    const idx = lru.indexOf(pageNum);
+    if (idx >= 0) lru.splice(idx, 1);
+    lru.push(pageNum);
 
-    while (renderedLru.length > MAX_CACHED_CANVASES) {
-      const evictPage = renderedLru.shift();
+    while (lru.length > MAX_CACHED_CANVASES) {
+      const evictPage = lru.shift();
       if (Math.abs(evictPage - state.currentPage) <= 2) {
-        renderedLru.push(evictPage);
+        lru.push(evictPage);
         break;
       }
-      renderedZoomMap.delete(evictPage);
-      const w = pageWrapperList[evictPage - 1];
+      zMap.delete(evictPage);
+      const w = wrappers[evictPage - 1];
       const c = w && w.querySelector('.pdf-canvas-layer');
       if (c) {
         c.width = 1;
@@ -3804,14 +4006,15 @@ kbd {
       pageObserver = null;
     }
 
+    const wrappers = getPageWrapperList();
+    const zMap = getRenderedZoomMap();
     pageObserver = new IntersectionObserver((entries) => {
-      // Collect intersecting pages and prioritize closest to state.currentPage
       const toRender = [];
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const wrapper = entry.target;
         const pageNum = Number(wrapper.dataset.page);
-        if (renderedZoomMap.get(pageNum) === state.zoom) continue;
+        if (zMap.get(pageNum) === state.zoom) continue;
         toRender.push({ pageNum, wrapper });
       }
       toRender.sort((a, b) => Math.abs(a.pageNum - state.currentPage) - Math.abs(b.pageNum - state.currentPage));
@@ -3825,19 +4028,16 @@ kbd {
       threshold: 0.01,
     });
 
-    for (const w of pageWrapperList) pageObserver.observe(w);
+    for (const w of wrappers) pageObserver.observe(w);
   }
 
-  /**
-   * Priority-rendered visible pages: draws the CURRENT page first (instant display!),
-   * then renders 1 neighbor page above/below in the background without blocking.
-   */
   async function renderVisiblePages(pagesContainer, viewerContainer) {
-    if (!state.pdfDoc || pageWrapperList.length === 0) return;
+    const wrappers = getPageWrapperList();
+    if (!state.pdfDoc || wrappers.length === 0) return;
     const zoom = state.zoom;
+    const zMap = getRenderedZoomMap();
     const cur = Math.max(1, Math.min(state.numPages, state.currentPage));
 
-    // Cancel any off-screen in-flight renders immediately so the visible page gets 100% CPU/worker priority
     for (const [pNum, task] of activeRenderTasks.entries()) {
       if (Math.abs(pNum - cur) > 2) {
         try { task.cancel(); } catch (_) {}
@@ -3845,38 +4045,33 @@ kbd {
       }
     }
 
-    // 1. Render current page FIRST and await ONLY this single page so UI unlocks instantaneously!
-    const curWrap = pageWrapperList[cur - 1];
-    if (curWrap && renderedZoomMap.get(cur) !== zoom) {
+    const curWrap = wrappers[cur - 1];
+    if (curWrap && zMap.get(cur) !== zoom) {
       await renderSinglePage(cur, curWrap.querySelector('.pdf-canvas-layer'), zoom, curWrap);
     }
 
-    // 2. Render immediate neighbor pages (+1, -1) asynchronously right after without stalling the user
     const neighbors = [cur + 1, cur - 1].filter(p => p >= 1 && p <= state.numPages);
     for (const p of neighbors) {
-      const w = pageWrapperList[p - 1];
-      if (w && renderedZoomMap.get(p) !== zoom) {
+      const w = wrappers[p - 1];
+      if (w && zMap.get(p) !== zoom) {
         renderSinglePage(p, w.querySelector('.pdf-canvas-layer'), zoom, w);
       }
     }
   }
 
-  /**
-   * Double-buffered Hi-DPI rendering: renders onto an offscreen canvas first so the visible page
-   * NEVER flashes blank white during zoom — then swaps in a single frame!
-   */
   async function renderSinglePage(pageNum, canvas, zoom, wrapper = null) {
     if (!state.pdfDoc || !canvas) return;
+    const ownerDoc = state.pdfDoc;
+    const ownerCache = curCache;
 
     if (activeRenderTasks.has(pageNum)) {
       try { activeRenderTasks.get(pageNum).cancel(); } catch (_) {}
       activeRenderTasks.delete(pageNum);
     }
 
-    const page = await state.pdfDoc.getPage(pageNum);
-    if (!state.pdfDoc || state.zoom !== zoom) return;
+    const page = await ownerDoc.getPage(pageNum);
+    if (state.pdfDoc !== ownerDoc || state.zoom !== zoom) return;
 
-    // Measure true page dimensions lazily if this page hasn't been measured yet
     const metric = state.pageMetrics[pageNum - 1];
     if (metric && !metric.measured) {
       const vp1 = page.getViewport({ scale: 1.0 });
@@ -3893,8 +4088,6 @@ kbd {
 
     const viewport = page.getViewport({ scale: zoom });
 
-    // Ultra-sharp Hi-DPI rendering (>= 2x supersampling, up to 4096px) so scanned & text PDFs
-    // stay razor-sharp at every zoom level without pixelation, while double-buffering keeps zoom fluid!
     const dpr = window.devicePixelRatio || 1;
     const targetDpr = zoom <= 1.25 ? Math.max(dpr, 2.25) : Math.max(dpr, 2.0);
     const maxDim = 4096;
@@ -3905,7 +4098,6 @@ kbd {
     const targetW = Math.floor(viewport.width * outputScale);
     const targetH = Math.floor(viewport.height * outputScale);
 
-    // Double-buffer: draw to offscreen canvas if visible canvas already has an image (zero white flash on zoom!)
     const hasExistingImage = canvas.width > 1 && canvas.height > 1;
     const drawTarget = hasExistingImage ? document.createElement('canvas') : canvas;
     drawTarget.width = targetW;
@@ -3928,7 +4120,7 @@ kbd {
     activeRenderTasks.set(pageNum, renderTask);
     try {
       await renderTask.promise;
-      if (state.zoom !== zoom) return;
+      if (state.pdfDoc !== ownerDoc || state.zoom !== zoom) return;
 
       if (hasExistingImage) {
         canvas.width = targetW;
@@ -3943,8 +4135,8 @@ kbd {
         drawTarget.height = 1;
       }
 
-      renderedZoomMap.set(pageNum, zoom);
-      markCanvasUsed(pageNum);
+      ownerCache.renderedZoomMap.set(pageNum, zoom);
+      if (curCache === ownerCache) markCanvasUsed(pageNum);
     } catch (err) {
       if (err?.name !== 'RenderingCancelledException') {
         console.error(`Render error on page ${pageNum}:`, err);
@@ -4028,8 +4220,6 @@ kbd {
    * Reads directly from in-memory OCR cache without touching PDF.js getPage() when OCR data exists,
    * and caches native text bounding boxes for instant repeat searches.
    */
-  const nativeSearchBoxesCache = new Map(); // pageNum -> [{ str, lower, x, y, w, h }]
-
   async function searchPdfText(query) {
     const q = (query || '').trim().toLowerCase();
     state.searchQuery = q;
@@ -4078,14 +4268,16 @@ kbd {
       }
 
       // FAST PATH 2: Cached native text items (no repeated getPage/getTextContent calls!)
-      let nativeItems = nativeSearchBoxesCache.get(p);
+      const nativeCache = getNativeSearchBoxesCache();
+      const textCache = getPageTextCache();
+      let nativeItems = nativeCache.get(p);
       if (!nativeItems) {
-        let textContent = pageTextCache.get(p);
+        let textContent = textCache.get(p);
         const page = await state.pdfDoc.getPage(p);
         const vp = page.getViewport({ scale: 1.0 });
         if (!textContent) {
           textContent = await page.getTextContent();
-          pageTextCache.set(p, textContent);
+          textCache.set(p, textContent);
         }
         nativeItems = [];
         for (const item of textContent.items) {
@@ -4100,7 +4292,7 @@ kbd {
             h: fontHeight * 1.2,
           });
         }
-        nativeSearchBoxesCache.set(p, nativeItems);
+        nativeCache.set(p, nativeItems);
       }
 
       for (let i = 0; i < nativeItems.length; i++) {
@@ -4121,17 +4313,19 @@ kbd {
    */
   async function pageHasNativeText(pageNum) {
     if (!state.pdfDoc) return false;
-    if (nativeSearchBoxesCache.has(pageNum)) {
-      const arr = nativeSearchBoxesCache.get(pageNum);
+    const nativeCache = getNativeSearchBoxesCache();
+    const textCache = getPageTextCache();
+    if (nativeCache.has(pageNum)) {
+      const arr = nativeCache.get(pageNum);
       let c = 0;
       for (const it of arr) { c += it.lower.length; if (c >= 12) return true; }
       return false;
     }
-    let tc = pageTextCache.get(pageNum);
+    let tc = textCache.get(pageNum);
     if (!tc) {
       const page = await state.pdfDoc.getPage(pageNum);
       tc = await page.getTextContent();
-      pageTextCache.set(pageNum, tc);
+      textCache.set(pageNum, tc);
     }
     let charCount = 0;
     for (const it of tc.items) {
@@ -4356,10 +4550,11 @@ kbd {
     const page = await state.pdfDoc.getPage(pageNum);
     const vp = page.getViewport({ scale: 1.0 });
 
-    let textContent = pageTextCache.get(pageNum);
+    const textCache = getPageTextCache();
+    let textContent = textCache.get(pageNum);
     if (!textContent) {
       textContent = await page.getTextContent();
-      pageTextCache.set(pageNum, textContent);
+      textCache.set(pageNum, textContent);
     }
 
     const rx1 = region.x;
@@ -4488,20 +4683,19 @@ kbd {
     return result.trim();
   }
 
-  // Fast word-box cache per page for 0ms direct PDF mouse-hover word translation
-  const pageWordBoxesCache = new Map();
-
   async function getPageWordBoxes(pageNum) {
-    if (pageWordBoxesCache.has(pageNum)) return pageWordBoxesCache.get(pageNum);
+    const wordCache = getPageWordBoxesCache();
+    const textCache = getPageTextCache();
+    if (wordCache.has(pageNum)) return wordCache.get(pageNum);
     if (!state.pdfDoc) return [];
 
     // 1. Check native text layer first
-    let textContent = pageTextCache.get(pageNum);
+    let textContent = textCache.get(pageNum);
     const page = await state.pdfDoc.getPage(pageNum);
     const vp = page.getViewport({ scale: 1.0 });
     if (!textContent) {
       textContent = await page.getTextContent();
-      pageTextCache.set(pageNum, textContent);
+      textCache.set(pageNum, textContent);
     }
 
     const ctx = getMeasureCtx();
@@ -4535,7 +4729,7 @@ kbd {
     }
 
     if (boxes.length > 0) {
-      pageWordBoxesCache.set(pageNum, boxes);
+      wordCache.set(pageNum, boxes);
       return boxes;
     }
 
@@ -4908,10 +5102,11 @@ kbd {
     } catch (_) {}
 
     // 1. Try native PDF text layer first (0ms & exact geometry!)
-    let textContent = pageTextCache.get(pageNum);
+    const textCache = getPageTextCache();
+    let textContent = textCache.get(pageNum);
     if (!textContent) {
       textContent = await page.getTextContent();
-      pageTextCache.set(pageNum, textContent);
+      textCache.set(pageNum, textContent);
     }
 
     const rx1 = region.x, ry1 = region.y, rx2 = region.x + region.w, ry2 = region.y + region.h;
@@ -5062,8 +5257,38 @@ kbd {
     return { bgColor, blocks: groupLinesIntoLayoutBlocks(ocrLines, region) };
   }
 
+  /**
+   * Returns current tab's preserved renderer cache object so switching back is 0ms with zero re-render!
+   */
+  function getCurrentRenderCache() {
+    return curCache;
+  }
+
+  /**
+   * Zero-latency (<1ms) tab switch: swaps active pdfDoc & preserved per-tab canvas/text cache
+   * without destroying already-painted canvases!
+   */
+  function activateLoadedPdf(tabObj) {
+    for (const task of activeRenderTasks.values()) {
+      try { task.cancel(); } catch (_) {}
+    }
+    activeRenderTasks.clear();
+
+    curCache = tabObj.renderCache || createTabRenderCache();
+    tabObj.renderCache = curCache;
+
+    state.pdfDoc = tabObj.pdfDoc;
+    state.originalPdfBytes = tabObj.originalPdfBytes;
+    state.fileName = tabObj.fileName;
+    state.docFingerprint = tabObj.fingerprint;
+    state.numPages = tabObj.numPages;
+    state.pageMetrics = tabObj.pageMetrics;
+  }
+
   Object.assign(NS, {
     loadPdfFromBytes,
+    getCurrentRenderCache,
+    activateLoadedPdf,
     buildPageContainers,
     setupLazyPageObserver,
     renderVisiblePages,
@@ -7831,6 +8056,8 @@ kbd {
     saveNotebooks,
     loadFolders,
     saveFolders,
+    loadOpenTabsMeta,
+    saveOpenTabsMeta,
     saveDocumentState,
     loadDocumentState,
     listSavedDocuments,
@@ -7840,6 +8067,8 @@ kbd {
     exportNotebooksWord,
     exportNotebooksCsv,
     loadPdfFromBytes,
+    getCurrentRenderCache,
+    activateLoadedPdf,
     buildPageContainers,
     setupLazyPageObserver,
     renderVisiblePages,
@@ -7893,7 +8122,9 @@ kbd {
     moveFolderOptions: $('moveFolderOptions'),
     welcomeSavedSection: $('welcomeSavedSection'),
     welcomeSavedList: $('welcomeSavedList'),
-    thumbnailsList: $('thumbnailsList'),
+    thumbnailsHost: $('thumbnailsHost'),
+    thumbnailsEmptyHint: $('thumbnailsEmptyHint'),
+    thumbnailsList: null,
     notebooksCountBadge: $('notebooksCountBadge'),
     notebookSelect: $('notebookSelect'),
     nbCreateBtn: $('nbCreateBtn'),
@@ -7918,7 +8149,11 @@ kbd {
 
     viewerContainer: $('viewerContainer'),
     welcomeScreen: $('welcomeScreen'),
-    pagesContainer: $('pagesContainer'),
+    pagesHost: $('pagesHost'),
+    pagesContainer: null,
+    pdfTabsBar: $('pdfTabsBar'),
+    pdfTabsScroll: $('pdfTabsScroll'),
+    addTabBtn: $('addTabBtn'),
 
     uploadBtn: $('uploadBtn'),
     welcomeUploadBtn: $('welcomeUploadBtn'),
@@ -8022,6 +8257,8 @@ kbd {
   let hoverTranslateEnabled = false;
   let activeHoverToken = 0;
   let hasUnsavedChanges = false;
+  let openTabs = []; // Multi-tab PDF sessions
+  let activeTabFp = '';
   let notebooksData = { activeId: 'nb_1', notebooks: [{ id: 'nb_1', name: 'Sổ 1', entries: [] }] };
   let foldersData = { folders: [], fileMap: {} };
   let pendingUploadFolderId = null;
@@ -8046,7 +8283,8 @@ kbd {
     // Click manual Save button (Ctrl+S) whenever user wants to save
     els.saveStatus.addEventListener('click', () => saveNow(true));
     window.addEventListener('beforeunload', (e) => {
-      if (hasUnsavedChanges && state.docFingerprint) {
+      const anyDirty = hasUnsavedChanges || openTabs.some(t => t.hasUnsavedChanges);
+      if (anyDirty && state.docFingerprint) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -8056,10 +8294,39 @@ kbd {
     foldersData = loadFolders();
     renderNotebooksUI();
 
-    // Auto-restore the last opened PDF FIRST so it gets 100% disk I/O priority (zero contention!)
+    // Restore open tab list as lazy placeholders (fast!) and load ONLY the active tab first!
     const lastFp = getLastOpenedFingerprint();
-    if (lastFp) {
-      const savedDoc = await loadDocumentState(lastFp);
+    const savedTabsMeta = loadOpenTabsMeta();
+    const allFilesMeta = await listSavedDocuments();
+    const validFps = new Set(allFilesMeta.map(f => f.fingerprint));
+
+    openTabs = savedTabsMeta
+      .filter(t => validFps.has(t.fingerprint))
+      .map(t => ({
+        fingerprint: t.fingerprint,
+        fileName: t.fileName,
+        loaded: false,
+        hasUnsavedChanges: false,
+      }));
+
+    if (lastFp && validFps.has(lastFp) && !openTabs.some(t => t.fingerprint === lastFp)) {
+      const meta = allFilesMeta.find(f => f.fingerprint === lastFp);
+      openTabs.push({
+        fingerprint: lastFp,
+        fileName: (meta && meta.fileName) || 'document.pdf',
+        loaded: false,
+        hasUnsavedChanges: false,
+      });
+    }
+
+    const targetFp = (lastFp && validFps.has(lastFp))
+      ? lastFp
+      : (openTabs.length > 0 ? openTabs[0].fingerprint : '');
+
+    renderTabsBar();
+
+    if (targetFp) {
+      const savedDoc = await loadDocumentState(targetFp);
       if (savedDoc && savedDoc.pdfBytes && savedDoc.pdfBytes.byteLength > 0) {
         const bytes = savedDoc.pdfBytes instanceof Uint8Array
           ? savedDoc.pdfBytes
@@ -8068,7 +8335,7 @@ kbd {
           fromLibrary: true,
           prefetchedRecord: savedDoc,
         });
-        return; // openPdfBytes already refreshes the saved files list!
+        return;
       }
     }
     await refreshSavedFilesList();
@@ -8096,12 +8363,251 @@ kbd {
     els.progressModal.classList.add('hidden');
   }
 
+  function saveCurrentTabSnapshot() {
+    if (!activeTabFp || !state.pdfDoc) return;
+    const tab = openTabs.find(t => t.fingerprint === activeTabFp);
+    if (!tab) return;
+    tab.loaded = true;
+    tab.fileName = state.fileName;
+    tab.pdfDoc = state.pdfDoc;
+    tab.originalPdfBytes = state.originalPdfBytes;
+    tab.numPages = state.numPages;
+    tab.pageMetrics = state.pageMetrics;
+    tab.renderCache = getCurrentRenderCache();
+    tab.pagesContainerEl = els.pagesContainer;
+    tab.thumbsEl = els.thumbnailsList;
+    tab.annotations = state.annotations;
+    tab.bookmarks = state.bookmarks;
+    tab.ocrPages = state.ocrPages;
+    tab.history = state.history;
+    tab.historyIndex = state.historyIndex;
+    tab.currentPage = state.currentPage;
+    tab.scrollTop = els.viewerContainer.scrollTop;
+    tab.zoom = state.zoom;
+    tab.hasUnsavedChanges = hasUnsavedChanges;
+  }
+
+  let lastRenderedTabsSig = '';
+
+  function renderTabsBar(forceRebuild = false) {
+    const hasAny = openTabs.length > 0;
+    els.pdfTabsBar.classList.toggle('hidden', !hasAny);
+    document.body.classList.toggle('has-tabs', hasAny);
+    if (!hasAny) {
+      els.pdfTabsScroll.innerHTML = '';
+      lastRenderedTabsSig = '';
+      return;
+    }
+
+    // Fast path: if tab list & dirty dots didn't change, ONLY toggle .active class in 0.05ms!
+    const sig = openTabs.map(t => {
+      const dirty = t.fingerprint === activeTabFp ? hasUnsavedChanges : !!t.hasUnsavedChanges;
+      return `${t.fingerprint}:${t.fileName}:${dirty ? 1 : 0}`;
+    }).join('|');
+
+    if (!forceRebuild && sig === lastRenderedTabsSig) {
+      const items = els.pdfTabsScroll.children;
+      for (let i = 0; i < items.length; i++) {
+        items[i].classList.toggle('active', items[i].dataset.fp === activeTabFp);
+      }
+      return;
+    }
+    lastRenderedTabsSig = sig;
+
+    els.pdfTabsScroll.innerHTML = '';
+    openTabs.forEach((tab, idx) => {
+      const isActive = tab.fingerprint === activeTabFp;
+      const item = document.createElement('div');
+      item.className = 'pdf-tab-item' + (isActive ? ' active' : '');
+      item.dataset.fp = tab.fingerprint;
+      item.title = `${tab.fileName} (Alt+${idx + 1})`;
+
+      const dirty = isActive ? hasUnsavedChanges : !!tab.hasUnsavedChanges;
+      item.innerHTML = `
+        <span class="pdf-tab-badge">PDF</span>
+        <span class="pdf-tab-name"></span>
+        ${dirty ? '<span class="pdf-tab-dot" title="Có thay đổi chưa lưu (Ctrl+S)"></span>' : ''}
+        <button class="pdf-tab-close" type="button" title="Đóng tab này">×</button>
+      `;
+      item.querySelector('.pdf-tab-name').textContent = tab.fileName;
+
+      item.addEventListener('click', (e) => {
+        if (e.target.closest('.pdf-tab-close')) return;
+        switchToTab(tab.fingerprint);
+      });
+
+      item.addEventListener('auxclick', (e) => {
+        if (e.button === 1) {
+          e.preventDefault();
+          closeTab(tab.fingerprint);
+        }
+      });
+
+      item.querySelector('.pdf-tab-close').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeTab(tab.fingerprint);
+      });
+
+      els.pdfTabsScroll.appendChild(item);
+    });
+
+    const activeEl = els.pdfTabsScroll.querySelector('.pdf-tab-item.active');
+    if (activeEl) activeEl.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+  }
+
+  function highlightActiveFileCardFast(fp) {
+    els.savedFilesList.querySelectorAll('.saved-file-card').forEach(card => {
+      card.classList.toggle('active', card.dataset.fp === fp);
+    });
+  }
+
+  async function switchToTab(fingerprint) {
+    if (!fingerprint || fingerprint === activeTabFp) return;
+    const targetTab = openTabs.find(t => t.fingerprint === fingerprint);
+    if (!targetTab) return;
+
+    // 1. Snapshot current active tab & hide its preserved DOM container (0.1ms!)
+    saveCurrentTabSnapshot();
+    if (els.pagesContainer) els.pagesContainer.classList.add('hidden');
+    if (els.thumbnailsList) els.thumbnailsList.classList.add('hidden');
+
+    // 2. If target tab hasn't been loaded into RAM yet (lazy restored tab), load from IndexedDB once
+    if (!targetTab.loaded || !targetTab.pdfDoc || !targetTab.pagesContainerEl) {
+      const fullDoc = await loadDocumentState(fingerprint);
+      if (fullDoc && fullDoc.pdfBytes && fullDoc.pdfBytes.byteLength > 0) {
+        const bytes = fullDoc.pdfBytes instanceof Uint8Array
+          ? fullDoc.pdfBytes
+          : new Uint8Array(fullDoc.pdfBytes);
+        await openPdfBytes(bytes, fullDoc.fileName || targetTab.fileName, {
+          fromLibrary: true,
+          prefetchedRecord: fullDoc,
+        });
+      } else {
+        showToast('Không tìm thấy dữ liệu PDF của tab này.', 'error');
+        await closeTab(fingerprint, { force: true });
+      }
+      return;
+    }
+
+    // 3. ZERO-REBUILD (<2ms!) Instant Chrome-style Tab Switch:
+    // Swap pointer to already-painted pagesContainerEl & thumbsEl — ZERO re-render, ZERO white flash!
+    activateLoadedPdf(targetTab);
+    activeTabFp = targetTab.fingerprint;
+    setLastOpenedFingerprint(targetTab.fingerprint);
+
+    els.pagesContainer = targetTab.pagesContainerEl;
+    els.thumbnailsList = targetTab.thumbsEl;
+
+    state.annotations = targetTab.annotations || [];
+    state.bookmarks = targetTab.bookmarks || [];
+    state.ocrPages = targetTab.ocrPages || {};
+    state.history = targetTab.history || [];
+    state.historyIndex = typeof targetTab.historyIndex === 'number' ? targetTab.historyIndex : -1;
+    state.selectedId = null;
+    state.editingId = null;
+    state.currentPage = targetTab.currentPage || 1;
+    state.zoom = targetTab.zoom || 1.25;
+    state.searchMatches = [];
+    state.searchIndex = -1;
+    hasUnsavedChanges = !!targetTab.hasUnsavedChanges;
+
+    // Unhide preserved DOM instantly (already painted at 4K Hi-DPI!)
+    els.welcomeScreen.classList.add('hidden');
+    els.pagesHost.classList.remove('hidden');
+    els.thumbnailsEmptyHint.classList.add('hidden');
+    els.pagesContainer.classList.remove('hidden');
+    if (els.thumbnailsList) els.thumbnailsList.classList.remove('hidden');
+
+    // Restore exact scroll position synchronously before next paint!
+    els.viewerContainer.scrollTop = targetTab.scrollTop || 0;
+
+    // Lightweight UI metadata updates (zero DOM rebuilds!)
+    els.docTitle.textContent = state.fileName;
+    els.docTitle.title = state.fileName;
+    els.pageCountLabel.textContent = `/ ${state.numPages}`;
+    els.pageInput.max = String(state.numPages);
+    els.pageInput.value = String(state.currentPage);
+    syncZoomSelect(state.zoom);
+    els.exportBtn.disabled = false;
+    els.saveStatus.classList.remove('hidden');
+    updateSaveButtonUI();
+    updateHistoryButtons();
+    updateSearchOcrStatusLabel();
+    updateToolCursors(els.pagesContainer);
+    highlightActiveFileCardFast(activeTabFp);
+    renderTabsBar();
+
+    // Re-attach lazy observer for scrolling further in this tab (already painted pages are instant no-ops!)
+    setupLazyPageObserver(els.pagesContainer, els.viewerContainer);
+    renderVisiblePages(els.pagesContainer, els.viewerContainer);
+  }
+
+  async function closeTab(fingerprint, { force = false } = {}) {
+    const idx = openTabs.findIndex(t => t.fingerprint === fingerprint);
+    if (idx === -1) return;
+
+    const tab = openTabs[idx];
+    const isActive = tab.fingerprint === activeTabFp;
+    const isDirty = isActive ? hasUnsavedChanges : !!tab.hasUnsavedChanges;
+
+    if (!force && isDirty) {
+      const ok = window.confirm(`File "${tab.fileName}" có thay đổi chưa lưu (Ctrl+S).\nBạn vẫn muốn đóng tab mà không lưu?`);
+      if (!ok) return;
+    }
+
+    // Remove preserved DOM containers & free PDF.js memory cleanly
+    const containerToRemove = isActive ? els.pagesContainer : tab.pagesContainerEl;
+    const thumbsToRemove = isActive ? els.thumbnailsList : tab.thumbsEl;
+    const docToDestroy = isActive ? state.pdfDoc : tab.pdfDoc;
+
+    openTabs.splice(idx, 1);
+    saveOpenTabsMeta(openTabs);
+
+    if (containerToRemove) containerToRemove.remove();
+    if (thumbsToRemove) thumbsToRemove.remove();
+    if (docToDestroy && typeof docToDestroy.destroy === 'function') {
+      try { docToDestroy.destroy(); } catch (_) {}
+    }
+
+    if (isActive) {
+      activeTabFp = '';
+      els.pagesContainer = null;
+      els.thumbnailsList = null;
+      state.pdfDoc = null;
+      if (openTabs.length > 0) {
+        const nextTab = openTabs[Math.min(idx, openTabs.length - 1)];
+        await switchToTab(nextTab.fingerprint);
+      } else {
+        setLastOpenedFingerprint('');
+        closeCurrentDocument();
+        renderTabsBar(true);
+        refreshSavedFilesList();
+      }
+    } else {
+      renderTabsBar(true);
+    }
+  }
+
   async function openPdfBytes(uint8Bytes, fileName, { fromLibrary = false, prefetchedRecord = null } = {}) {
     try {
+      // Snapshot & hide currently open tab before opening the new tab!
+      saveCurrentTabSnapshot();
+      if (els.pagesContainer) els.pagesContainer.classList.add('hidden');
+      if (els.thumbnailsList) els.thumbnailsList.classList.add('hidden');
+
       showProgress('Đang mở file PDF siêu nét...', fileName);
       await loadPdfFromBytes(uint8Bytes, fileName);
 
-      // Avoid reading 50MB+ PDF from IndexedDB a second time if we already loaded it!
+      // Clean up any stale DOM/proxy if reopening the same fingerprint
+      const existingTab = openTabs.find(t => t.fingerprint === state.docFingerprint);
+      if (existingTab) {
+        if (existingTab.pagesContainerEl) existingTab.pagesContainerEl.remove();
+        if (existingTab.thumbsEl) existingTab.thumbsEl.remove();
+        if (existingTab.pdfDoc && existingTab.pdfDoc !== state.pdfDoc) {
+          try { existingTab.pdfDoc.destroy(); } catch (_) {}
+        }
+      }
+
       const saved = prefetchedRecord || await loadDocumentState(state.docFingerprint);
       if (saved && Array.isArray(saved.annotations)) {
         state.annotations = saved.annotations;
@@ -8117,11 +8623,56 @@ kbd {
       }
 
       setLastOpenedFingerprint(state.docFingerprint);
+      activeTabFp = state.docFingerprint;
 
       state.selectedId = null;
       state.editingId = null;
       state.currentPage = 1;
+      state.searchMatches = [];
+      state.searchIndex = -1;
       resetHistory();
+
+      // Create dedicated persistent DOM containers for this tab!
+      const newPagesContainer = document.createElement('div');
+      newPagesContainer.className = 'pages-container';
+      newPagesContainer.dataset.tabFp = state.docFingerprint;
+      els.pagesHost.appendChild(newPagesContainer);
+      els.pagesContainer = newPagesContainer;
+
+      const newThumbsList = document.createElement('div');
+      newThumbsList.className = 'thumbnails-list';
+      newThumbsList.dataset.tabFp = state.docFingerprint;
+      els.thumbnailsHost.appendChild(newThumbsList);
+      els.thumbnailsList = newThumbsList;
+
+      const tabPayload = {
+        fingerprint: state.docFingerprint,
+        fileName,
+        loaded: true,
+        pdfDoc: state.pdfDoc,
+        originalPdfBytes: state.originalPdfBytes,
+        numPages: state.numPages,
+        pageMetrics: state.pageMetrics,
+        renderCache: getCurrentRenderCache(),
+        pagesContainerEl: newPagesContainer,
+        thumbsEl: newThumbsList,
+        annotations: state.annotations,
+        bookmarks: state.bookmarks,
+        ocrPages: state.ocrPages,
+        history: state.history,
+        historyIndex: state.historyIndex,
+        currentPage: 1,
+        scrollTop: 0,
+        zoom: state.zoom,
+        hasUnsavedChanges: false,
+      };
+
+      if (existingTab) {
+        Object.assign(existingTab, tabPayload);
+      } else {
+        openTabs.push(tabPayload);
+      }
+      saveOpenTabsMeta(openTabs);
 
       els.docTitle.textContent = fileName;
       els.docTitle.title = fileName;
@@ -8134,19 +8685,20 @@ kbd {
       els.saveStatus.textContent = '💾 Lưu (Ctrl+S)';
 
       els.welcomeScreen.classList.add('hidden');
-      els.pagesContainer.classList.remove('hidden');
+      els.pagesHost.classList.remove('hidden');
+      els.thumbnailsEmptyHint.classList.add('hidden');
 
       buildPageContainers(els.pagesContainer);
       bindPageOverlayEvents(els.pagesContainer);
       setupLazyPageObserver(els.pagesContainer, els.viewerContainer);
+      els.viewerContainer.scrollTop = 0;
 
-      // Priority-render ONLY page 1 first so even a 280-page PDF unlocks in milliseconds!
       await renderVisiblePages(els.pagesContainer, els.viewerContainer);
       renderAllAnnotations(els.pagesContainer);
+      renderTabsBar(true);
 
       hideProgress();
 
-      // Defer thumbnails & sidebar refresh slightly so page 1 paints immediately with zero jank
       requestAnimationFrame(() => {
         renderThumbnails(els.thumbnailsList, (p) => scrollToPage(p));
         refreshSidebarLists();
@@ -8154,7 +8706,6 @@ kbd {
         updateHistoryButtons();
       });
 
-      // Only write full 50MB+ PDF bytes to IndexedDB when uploading a NEW file (skip redundant rewrite on reopen!)
       if (!fromLibrary) {
         if (pendingUploadFolderId) {
           foldersData.fileMap[state.docFingerprint] = pendingUploadFolderId;
@@ -8209,10 +8760,9 @@ kbd {
     els.pageInput.value = '1';
     els.exportBtn.disabled = false;
     els.saveStatus.classList.add('hidden');
-    els.pagesContainer.innerHTML = '';
-    els.pagesContainer.classList.add('hidden');
+    els.pagesHost.classList.add('hidden');
     els.welcomeScreen.classList.remove('hidden');
-    els.thumbnailsList.innerHTML = '<div class="empty-hint">Chưa có trang nào</div>';
+    els.thumbnailsEmptyHint.classList.remove('hidden');
     refreshSidebarLists();
     updateHistoryButtons();
   }
@@ -8287,6 +8837,7 @@ kbd {
       const isCurrent = file.fingerprint === state.docFingerprint;
       const card = document.createElement('div');
       card.className = 'saved-file-card' + (isCurrent ? ' active' : '');
+      card.dataset.fp = file.fingerprint;
       if (allowMoveAndDrag) {
         card.draggable = true;
         card.addEventListener('dragstart', (e) => {
@@ -8322,6 +8873,13 @@ kbd {
       card.addEventListener('click', async (e) => {
         if (e.target.closest('.saved-file-del') || e.target.closest('.saved-file-move')) return;
         if (file.fingerprint === state.docFingerprint) return;
+
+        // If already open as a tab, switch instantaneously (<30ms!)
+        if (openTabs.some(t => t.fingerprint === file.fingerprint)) {
+          await switchToTab(file.fingerprint);
+          return;
+        }
+
         const fullDoc = await loadDocumentState(file.fingerprint);
         if (fullDoc && fullDoc.pdfBytes) {
           const bytes = fullDoc.pdfBytes instanceof Uint8Array
@@ -8331,7 +8889,7 @@ kbd {
             fromLibrary: true,
             prefetchedRecord: fullDoc,
           });
-          showToast(`Đã mở lại "${fullDoc.fileName}"`, 'success');
+          showToast(`Đã mở "${fullDoc.fileName}" ở tab mới`, 'success');
         } else {
           showToast('Không tìm thấy dữ liệu file đã lưu.', 'error');
         }
@@ -8349,11 +8907,12 @@ kbd {
         e.stopPropagation();
         const ok = window.confirm(`Bạn có chắc muốn xóa file "${file.fileName}" cùng toàn bộ ghi chú đã lưu của file này?`);
         if (!ok) return;
-        const wasCurrent = file.fingerprint === state.docFingerprint;
         await deleteSavedDocument(file.fingerprint);
         delete foldersData.fileMap[file.fingerprint];
         saveFolders(foldersData);
-        if (wasCurrent) {
+        if (openTabs.some(t => t.fingerprint === file.fingerprint)) {
+          await closeTab(file.fingerprint, { force: true });
+        } else if (file.fingerprint === state.docFingerprint) {
           closeCurrentDocument();
         }
         await refreshSavedFilesList();
@@ -8534,6 +9093,7 @@ kbd {
     els.uploadBtn.addEventListener('click', openPicker);
     els.welcomeUploadBtn.addEventListener('click', openPicker);
     els.sidebarUploadBtn.addEventListener('click', openPicker);
+    els.addTabBtn.addEventListener('click', openPicker);
 
     els.createFolderBtn.addEventListener('click', () => {
       const name = window.prompt('Nhập tên Folder mới:', `Thư mục ${foldersData.folders.length + 1}`);
@@ -8556,10 +9116,15 @@ kbd {
     });
 
     els.pdfFileInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const buf = await file.arrayBuffer();
-      await openPdfBytes(new Uint8Array(buf), file.name);
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const folderForBatch = pendingUploadFolderId;
+      for (const file of files) {
+        pendingUploadFolderId = folderForBatch;
+        const buf = await file.arrayBuffer();
+        await openPdfBytes(new Uint8Array(buf), file.name);
+      }
+      pendingUploadFolderId = null;
       els.pdfFileInput.value = '';
     });
 
@@ -8597,14 +9162,20 @@ kbd {
       e.preventDefault();
       dragDepth = 0;
       els.dropOverlay.classList.add('hidden');
-      const file = e.dataTransfer?.files?.[0];
-      if (!file) return;
-      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-        const buf = await file.arrayBuffer();
-        await openPdfBytes(new Uint8Array(buf), file.name);
-      } else if (file.name.toLowerCase().endsWith('.json')) {
-        importProjectFile(file);
-      } else {
+      const droppedFiles = Array.from(e.dataTransfer?.files || []);
+      if (droppedFiles.length === 0) return;
+      let handledAny = false;
+      for (const file of droppedFiles) {
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          const buf = await file.arrayBuffer();
+          await openPdfBytes(new Uint8Array(buf), file.name);
+          handledAny = true;
+        } else if (file.name.toLowerCase().endsWith('.json')) {
+          await importProjectFile(file);
+          handledAny = true;
+        }
+      }
+      if (!handledAny) {
         showToast('Vui lòng thả file định dạng .PDF hoặc .JSON', 'error');
       }
     });
@@ -8709,7 +9280,7 @@ kbd {
       btn.classList.toggle('active', t === tool || isShapeGroup);
     });
     els.viewerContainer.classList.toggle('pan-mode', tool === 'hand');
-    updateToolCursors(els.pagesContainer);
+    if (els.pagesContainer) updateToolCursors(els.pagesContainer);
   }
 
   function closeAllDropdowns(except = null) {
@@ -8939,6 +9510,7 @@ kbd {
   }
 
   function scrollToPage(pageNum) {
+    if (!els.pagesContainer) return;
     const clamped = Math.max(1, Math.min(state.numPages || 1, pageNum));
     state.currentPage = clamped;
     els.pageInput.value = String(clamped);
@@ -9063,6 +9635,7 @@ kbd {
   }
 
   function updateActiveThumbnail() {
+    if (!els.thumbnailsList) return;
     els.thumbnailsList.querySelectorAll('.thumb-item').forEach(item => {
       item.classList.toggle('active', Number(item.dataset.page) === state.currentPage);
     });
@@ -9226,7 +9799,7 @@ kbd {
       els.searchBar.classList.add('hidden');
       state.searchMatches = [];
       state.searchIndex = -1;
-      renderSearchHighlights(els.pagesContainer);
+      if (els.pagesContainer) renderSearchHighlights(els.pagesContainer);
     };
 
     els.searchToggleBtn.addEventListener('click', () => {
@@ -9295,7 +9868,7 @@ kbd {
   function updateSearchUI() {
     const total = state.searchMatches.length;
     els.searchCount.textContent = total ? `${state.searchIndex + 1}/${total}` : '0/0';
-    renderSearchHighlights(els.pagesContainer);
+    if (els.pagesContainer) renderSearchHighlights(els.pagesContainer);
   }
 
   function bindSidebarEvents() {
@@ -9313,6 +9886,7 @@ kbd {
   }
 
   function refreshSidebarLists() {
+    if (!els.thumbnailsList) return;
     const countsByPage = new Map();
     for (const a of state.annotations) {
       countsByPage.set(a.page, (countsByPage.get(a.page) || 0) + 1);
@@ -10207,7 +10781,7 @@ kbd {
       }
     });
 
-    els.pagesContainer.addEventListener('pointermove', (e) => {
+    els.pagesHost.addEventListener('pointermove', (e) => {
       if (!hoverTranslateEnabled || !state.pdfDoc || e.buttons !== 0) return;
       const wrapper = e.target.closest('.pdf-page-wrapper');
       if (!wrapper) {
@@ -10250,7 +10824,7 @@ kbd {
       });
     }, { passive: true });
 
-    els.pagesContainer.addEventListener('pointerleave', () => {
+    els.pagesHost.addEventListener('pointerleave', () => {
       if (hoverTranslateEnabled) {
         lastWordKey = '';
         hideHoverTooltip();
@@ -10485,6 +11059,16 @@ kbd {
         return;
       }
 
+      // Alt + 1..9 quick switch between open PDF tabs
+      if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
+        const tabIdx = Number(e.key) - 1;
+        if (openTabs[tabIdx]) {
+          e.preventDefault();
+          switchToTab(openTabs[tabIdx].fingerprint);
+        }
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && !isTyping) {
         if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
           e.preventDefault();
@@ -10577,6 +11161,9 @@ kbd {
     if (!state.docFingerprint) return;
     els.saveStatus.classList.toggle('unsaved', hasUnsavedChanges);
     els.saveStatus.textContent = hasUnsavedChanges ? '● Lưu (Ctrl+S)' : '✓ Đã lưu (Ctrl+S)';
+    const curTab = openTabs.find(t => t.fingerprint === activeTabFp);
+    if (curTab) curTab.hasUnsavedChanges = hasUnsavedChanges;
+    renderTabsBar();
   }
 
   async function saveNow(showNotification = false) {
@@ -10607,6 +11194,9 @@ kbd {
     hasUnsavedChanges = false;
     els.saveStatus.classList.remove('unsaved');
     els.saveStatus.textContent = '✓ Đã lưu (Ctrl+S)';
+    const curTab = openTabs.find(t => t.fingerprint === activeTabFp);
+    if (curTab) curTab.hasUnsavedChanges = false;
+    renderTabsBar();
 
     if (showNotification) {
       const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -10626,6 +11216,7 @@ kbd {
   let prevEditingId = null;
 
   function syncSelectionClassFast(selectedAnn) {
+    if (!els.pagesContainer) return;
     // Only rebuild DOM if entering or exiting contentEditable text-editing mode
     if (prevEditingId !== state.editingId) {
       const pagesToRebuild = new Set();
@@ -10654,7 +11245,7 @@ kbd {
   function bindStateSubscriptions() {
     subscribe((event, payload) => {
       if (event === 'annotations-changed') {
-        if (!payload?.skipDomRebuild) {
+        if (!payload?.skipDomRebuild && els.pagesContainer) {
           renderAllAnnotations(els.pagesContainer, payload?.page ?? null);
         }
         refreshSidebarLists();
